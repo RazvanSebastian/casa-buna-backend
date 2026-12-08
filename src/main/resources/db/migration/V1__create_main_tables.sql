@@ -232,11 +232,10 @@ CREATE TABLE IF NOT EXISTS points_transactions
     effective_at       TIMESTAMP NOT NULL,
     created_at         TIMESTAMP NOT NULL,
     created_by_user_id BIGINT,
+    updated_at         TIMESTAMP,
+    last_modified_by_user_id BIGINT,
     CONSTRAINT fk_points_transactions_child_activity FOREIGN KEY (child_activity_id) REFERENCES child_activities (id) ON DELETE SET NULL,
-    CONSTRAINT fk_points_transactions_child          FOREIGN KEY (child_id)          REFERENCES users (id) ON DELETE CASCADE,
-    CONSTRAINT fk_points_transactions_volunteer      FOREIGN KEY (volunteer_id)      REFERENCES users (id) ON DELETE SET NULL,
-    CONSTRAINT fk_points_transactions_activity_type  FOREIGN KEY (activity_type_id)  REFERENCES activity_types (id) ON DELETE RESTRICT,
-    CONSTRAINT fk_points_transactions_team           FOREIGN KEY (team_id)           REFERENCES teams (id) ON DELETE SET NULL
+    CONSTRAINT fk_points_transactions_child          FOREIGN KEY (child_id)          REFERENCES users (id) ON DELETE CASCADE
 );
 
 -- Create sequence for points_summaries

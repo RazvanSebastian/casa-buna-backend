@@ -2,11 +2,10 @@ package ro.casabuna.casabuna_backend.model.entity.activity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import ro.casabuna.casabuna_backend.model.entity.UserEntity;
 import ro.casabuna.casabuna_backend.model.dto.activity.TransactionType;
+import ro.casabuna.casabuna_backend.model.entity.BaseEntity;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 @Entity
 @Table(name = "points_transactions")
@@ -15,7 +14,7 @@ import java.util.Objects;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class PointsTransactionEntity {
+public class PointsTransactionEntity extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
@@ -26,6 +25,7 @@ public class PointsTransactionEntity {
     @JoinColumn(name = "child_activity_id")
     private ChildActivityEntity childActivity;
 
+    // INTENTIONAL: immutable ledger snapshots; no entity associations so past IDs survive volunteer, team, or activity-type deletion.
     @Column(name = "child_id", nullable = false)
     private Long childId;
 
@@ -47,12 +47,6 @@ public class PointsTransactionEntity {
 
     @Column(name = "effective_at", nullable = false)
     private LocalDateTime effectiveAt;
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "created_by_user_id", updatable = false)
-    private Long createdByUserId;
 
     @Override
     public boolean equals(Object o) {

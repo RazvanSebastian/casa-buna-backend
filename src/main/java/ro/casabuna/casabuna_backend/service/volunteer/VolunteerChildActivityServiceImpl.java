@@ -78,7 +78,6 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
                 .pointsAwarded(pointsAwarded)
                 .transactionType(TransactionType.EARNED)
                 .effectiveAt(dto.completedAt())
-                .createdAt(LocalDateTime.now())
                 .build();
         pointsTransactionRepository.save(transaction);
 
@@ -106,7 +105,6 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
                 .pointsAwarded(reducedPoints)
                 .transactionType(TransactionType.CORRECTION)
                 .effectiveAt(LocalDateTime.now())
-                .createdAt(LocalDateTime.now())
                 .build();
         pointsTransactionRepository.save(correction);
 
