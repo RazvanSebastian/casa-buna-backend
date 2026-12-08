@@ -19,6 +19,8 @@ public interface VolunteerChildAssignmentRepository extends JpaRepository<Volunt
 
     Optional<VolunteerChildAssignmentEntity> findByVolunteerAndChildAndTeam(UserEntity volunteer, UserEntity child, TeamEntity team);
 
+    boolean existsByVolunteerIdAndChildIdAndTeamId(Long volunteerId, Long childId, Long teamId);
+
     @Modifying
     @Transactional
     @Query("""

@@ -1,0 +1,29 @@
+package ro.casabuna.casabuna_backend.api.manager;
+
+import lombok.AllArgsConstructor;
+import org.springframework.data.web.PagedModel;
+import org.springframework.web.bind.annotation.*;
+import ro.casabuna.casabuna_backend.model.dto.activity.ActivityTypeResponseDto;
+import ro.casabuna.casabuna_backend.model.query.PageQuery;
+import ro.casabuna.casabuna_backend.service.admin.ActivityTypeAdministrationService;
+
+@RestController
+@RequestMapping("/api/manager/activity-types")
+@AllArgsConstructor
+public class ManagerActivityTypeController {
+
+    private final ActivityTypeAdministrationService activityTypeAdministrationService;
+
+    @GetMapping("/{id}")
+    public ActivityTypeResponseDto findById(@PathVariable Long id) {
+        return activityTypeAdministrationService.findById(id);
+    }
+
+    @GetMapping
+    public PagedModel<ActivityTypeResponseDto> findAll(
+            @ModelAttribute PageQuery pageQuery,
+            @RequestParam(required = false) String name
+    ) {
+        return activityTypeAdministrationService.findAll(pageQuery, name);
+    }
+}

@@ -3,12 +3,19 @@ Before starting any task, review all available skills and load every one whose d
 
 ## Workflow: step-by-step with review gates
 - If a task has multiple steps (given by me, or discovered while working), do not do them all at once. Work on one step at a time.
+- At the start of a multi-step task, list all steps you plan to take and wait for my confirmation before starting step 1.
 - After finishing a step, stop and present: what was changed (files and a short summary), assumptions made, and what the next step would be.
 - Do not start the next step until I explicitly approve with a message such as "next", "go to next", or "approved". Silence, a question, or feedback is not approval.
 - If I give feedback or request changes, apply them to the current step only, then stop and ask for review again.
 - If you discover extra work while implementing (a refactor, a bug, a missing migration), do not do it. Add it to a "discovered issues" list in your summary and let me decide whether and when it becomes a step.
-- At the start of a multi-step task, list all steps you plan to take and wait for my confirmation before starting step 1.
 - Never combine steps to save time, and never make changes outside the current step's scope.
+
+### Step granularity for implementation
+- Implement features incrementally, layer by layer (service, repository, controller, etc.). Never implement the entire flow from the beginning.
+- One step = **one method** in one layer (plus its direct signature/types if required). Do not implement multiple methods, or the same feature across multiple layers, in a single step.
+- When planning, break the flow into method-level steps and order them (e.g., repository method, then service method, then controller endpoint).
+- Do not add helpers, DTOs, tests, or related methods "while you're at it". Mention them as suggestions or in the discovered issues list instead.
+- If there are multiple valid design options for a method, ask before implementing.
 
 ## Database migrations (Flyway)
 - The project is in a pre-release phase where the schema is dropped and recreated freely. Do not create a new Flyway migration file for each change.

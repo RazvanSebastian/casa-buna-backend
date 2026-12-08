@@ -213,3 +213,10 @@ SELECT v.id, c.id, t.id, CURRENT_TIMESTAMP
 FROM users v, users c, teams t
 WHERE v.email = 'volunteer2@example.com' AND c.email = 'child4@example.com' AND t.name = 'Team Alpha'
 ON CONFLICT (volunteer_id, child_id, team_id) DO NOTHING;
+
+-- Insert activity types
+INSERT INTO activity_types (name, description, points_per_completion, max_accumulated_activities, accumulation_period, is_active, created_at)
+VALUES ('Reward', 'Manual reward for extra points', 1, NULL, 'NONE', true, CURRENT_TIMESTAMP);
+
+INSERT INTO activity_types (name, description, points_per_completion, max_accumulated_activities, accumulation_period, is_active, created_at)
+VALUES ('Lessons', 'Regular lessons with weekly accumulation limit', 1, 2, 'WEEK', true, CURRENT_TIMESTAMP);

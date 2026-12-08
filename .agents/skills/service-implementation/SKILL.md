@@ -33,3 +33,10 @@ Source references are relative to `src/main/java/ro/casabuna/casabuna_backend`.
 - Preserve existing repeated-call behavior. For a new assignment operation with unspecified idempotency, reject duplicates through the unique constraint and state the assumption. When duplicates must be a no-op, use the atomic insert strategy in the repository skill.
 
 Create or update test files only when explicitly requested. In the final summary, list tests worth adding for changed behavior and disclose material assumptions.
+
+## Service interface naming
+- When creating a new service interface, prefix its name with the **package name** (PascalCase), followed by the feature/domain name, followed by `Service`.
+- Format: `{PackageName}{Feature}Service`
+- Example: package `volunteer`, service for child activity → `VolunteerChildActivityService`
+- Apply the same prefix to the implementation class (e.g., `VolunteerChildActivityServiceImpl`) if your project uses an `Impl` convention.
+- Do not omit the package prefix, even if the feature name seems unique on its own.
