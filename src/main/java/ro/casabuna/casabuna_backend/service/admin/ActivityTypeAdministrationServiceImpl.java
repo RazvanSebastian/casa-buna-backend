@@ -13,6 +13,8 @@ import ro.casabuna.casabuna_backend.model.mapper.activity.ActivityTypeMapper;
 import ro.casabuna.casabuna_backend.model.query.PageQuery;
 import ro.casabuna.casabuna_backend.repository.ActivityTypeRepository;
 
+import java.util.List;
+
 @Service
 @AllArgsConstructor
 public class ActivityTypeAdministrationServiceImpl implements ActivityTypeAdministrationService {
@@ -40,6 +42,15 @@ public class ActivityTypeAdministrationServiceImpl implements ActivityTypeAdmini
     public PagedModel<ActivityTypeResponseDto> findAll(PageQuery pageQuery, String name) {
         var page = activityTypeRepository.findAll(pageQuery.toPageRequest());
         return new PagedModel<>(page.map(activityTypeMapper::toDto));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<ActivityTypeResponseDto> findAllAvailable() {
+        return activityTypeRepository.findAllByIsActiveTrueOrderByNameAscIdAsc()
+                .stream()
+                .map(activityTypeMapper::toDto)
+                .toList();
     }
 
     @Transactional

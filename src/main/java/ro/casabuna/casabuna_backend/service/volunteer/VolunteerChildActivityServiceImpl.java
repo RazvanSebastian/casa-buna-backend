@@ -6,20 +6,26 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ro.casabuna.casabuna_backend.exception.ResourceNotFound;
 import ro.casabuna.casabuna_backend.model.dto.activity.AccumulationPeriod;
-import ro.casabuna.casabuna_backend.model.dto.activity.ChildActivityResponseDto;
+import ro.casabuna.casabuna_backend.model.dto.activity.ChildActivityCreateResponseDto;
+import ro.casabuna.casabuna_backend.model.dto.activity.ChildActivityCancelResponseDto;
+import ro.casabuna.casabuna_backend.model.dto.activity.ChildActivityHistoryResponseDto;
 import ro.casabuna.casabuna_backend.model.dto.activity.ChildActivityStatus;
 import ro.casabuna.casabuna_backend.model.dto.activity.CreateChildActivityDto;
 import ro.casabuna.casabuna_backend.model.dto.activity.TransactionType;
+import ro.casabuna.casabuna_backend.model.dto.team.member.TeamChildDto;
 import ro.casabuna.casabuna_backend.model.entity.UserEntity;
 import ro.casabuna.casabuna_backend.model.entity.activity.ActivityTypeEntity;
 import ro.casabuna.casabuna_backend.model.entity.activity.ChildActivityEntity;
 import ro.casabuna.casabuna_backend.model.entity.activity.PointsSummaryEntity;
 import ro.casabuna.casabuna_backend.model.entity.activity.PointsTransactionEntity;
 import ro.casabuna.casabuna_backend.model.mapper.activity.ChildActivityMapper;
+import ro.casabuna.casabuna_backend.model.mapper.user.UserMapper;
 import ro.casabuna.casabuna_backend.repository.*;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.temporal.TemporalAdjusters;
+import java.util.List;
 
 @AllArgsConstructor
 @Service
@@ -29,19 +35,18 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
     private final ActivityTypeRepository activityTypeRepository;
 
     private final UserRepository userRepository;
-    private final TeamRepository teamRepository;
-
     private final PointsSummaryRepository pointsSummaryRepository;
     private final PointsTransactionRepository pointsTransactionRepository;
 
     private final VolunteerChildAssignmentRepository volunteerChildAssignmentRepository;
 
     private final ChildActivityMapper childActivityMapper;
+    private final UserMapper userMapper;
 
     @Override
     @Transactional
-    public ChildActivityResponseDto create(CreateChildActivityDto dto, Long volunteerId) {
-        var isChildAssignedToVolunteer = volunteerChildAssignmentRepository.existsByVolunteerIdAndChildIdAndTeamId(volunteerId, dto.childId(), dto.teamId());
+    public ChildActivityCreateResponseDto create(CreateChildActivityDto dto, Long volunteerId) {
+        var isChildAssignedToVolunteer = volunteerChildAssignmentRepository.existsByVolunteerIdAndChildId(volunteerId, dto.childId());
         if (!isChildAssignedToVolunteer) {
             throw new AccessDeniedException("You do not have rights to add activity to unassigned child");
         }
@@ -51,7 +56,6 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
         var volunteer = userRepository.getReferenceById(volunteerId);
         var activityType = activityTypeRepository.findById(dto.activityTypeId())
                 .orElseThrow(() -> new ResourceNotFound("Activity type with id " + dto.activityTypeId() + " not found"));
-        var team = teamRepository.getReferenceById(dto.teamId());
 
         // Check accumulation rules
         var pointsAwarded = calculatePointsAwarded(dto.childId(), activityType, dto.completedAt());
@@ -63,7 +67,6 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
                 .activityType(activityType)
                 .child(child)
                 .volunteer(volunteer)
-                .team(team)
                 .status(ChildActivityStatus.ACTIVE)
                 .build();
         childActivity = childActivityRepository.save(childActivity);
@@ -74,7 +77,6 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
                 .childId(dto.childId())
                 .volunteerId(volunteerId)
                 .activityTypeId(activityType.getId())
-                .teamId(dto.teamId())
                 .pointsAwarded(pointsAwarded)
                 .transactionType(TransactionType.EARNED)
                 .effectiveAt(dto.completedAt())
@@ -82,40 +84,68 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
         pointsTransactionRepository.save(transaction);
 
         // Update points summary
-        updatePointsSummary(dto.childId(), pointsAwarded);
+        var pointsSummary = updatePointsSummary(dto.childId(), pointsAwarded);
 
-        return childActivityMapper.toDto(childActivity);
+        return new ChildActivityCreateResponseDto(
+                childActivityMapper.toDto(childActivity),
+                pointsSummary.getTotalPoints()
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ChildActivityHistoryResponseDto findHistory(Long childId, YearMonth month, Long volunteerId) {
+        var isChildAssignedToVolunteer = volunteerChildAssignmentRepository.existsByVolunteerIdAndChildId(volunteerId, childId);
+        if (!isChildAssignedToVolunteer) {
+            throw new AccessDeniedException("You do not have rights to view activity history for this child");
+        }
+
+        var monthStart = month.atDay(1).atStartOfDay();
+        var nextMonthStart = month.plusMonths(1).atDay(1).atStartOfDay();
+        var activeActivities = childActivityRepository
+                .findAllByChildIdAndVolunteerIdAndCompletedAtBetween(childId, volunteerId, monthStart, nextMonthStart)
+                .stream()
+                .filter(activity -> activity.getStatus() == ChildActivityStatus.ACTIVE)
+                .toList();
+        var totalAccumulatedPoints = pointsSummaryRepository.findByChildId(childId)
+                .map(PointsSummaryEntity::getTotalPoints)
+                .orElse(0);
+        return new ChildActivityHistoryResponseDto(
+                activeActivities.stream().map(childActivityMapper::toDto).toList(),
+                totalAccumulatedPoints
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TeamChildDto> findAssignedChildren(Long volunteerId) {
+        return volunteerChildAssignmentRepository.findDistinctChildrenByVolunteerId(volunteerId)
+                .stream()
+                .map(userMapper::toTeamChildDto)
+                .toList();
     }
 
     @Override
     @Transactional
-    public void cancel(Long id, Long volunteerId) {
-        var childActivity = childActivityRepository.findByIdAndVolunteerId(id, volunteerId)
+    public ChildActivityCancelResponseDto cancel(Long id, Long volunteerId) {
+        var childActivity = childActivityRepository.findActiveByIdAndVolunteerId(id, volunteerId)
                 .orElseThrow(() -> new ResourceNotFound("Child activity not found"));
 
-        var reducedPoints = -childActivity.getActivityType().getPointsPerCompletion();
+        var reducedPoints = calculateCancellationPoints(childActivity);
 
-        // Create correction transaction to reverse points
-        var correction = PointsTransactionEntity.builder()
-                .childActivity(childActivity)
-                .childId(childActivity.getChild().getId())
-                .volunteerId(childActivity.getVolunteer() != null ? childActivity.getVolunteer().getId() : volunteerId)
-                .activityTypeId(childActivity.getActivityType().getId())
-                .teamId(childActivity.getTeam() != null ? childActivity.getTeam().getId() : null)
-                .pointsAwarded(reducedPoints)
-                .transactionType(TransactionType.CORRECTION)
-                .effectiveAt(LocalDateTime.now())
-                .build();
-        pointsTransactionRepository.save(correction);
+        // Preserve history by recording only the capped-period total change caused by this cancellation.
+        pointsTransactionRepository.save(createCorrectionTransaction(childActivity, reducedPoints));
 
         // Update points summary
-        updatePointsSummary(childActivity.getChild().getId(), reducedPoints);
+        var pointsSummary = updatePointsSummary(childActivity.getChild().getId(), reducedPoints);
 
         // Set status to cancelled instead of deleting
         childActivity.setStatus(ChildActivityStatus.CANCELLED);
         childActivity.setCancelledAt(LocalDateTime.now());
         childActivity.setCancelledByUserId(volunteerId);
         childActivityRepository.save(childActivity);
+
+        return new ChildActivityCancelResponseDto(pointsSummary.getTotalPoints());
     }
 
     private LocalDateTime getPeriodStartDate(AccumulationPeriod period, LocalDateTime completedAt) {
@@ -128,16 +158,59 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
         };
     }
 
+    private LocalDateTime getPeriodEndDate(AccumulationPeriod period, LocalDateTime periodStart) {
+        return switch (period) {
+            case WEEK -> periodStart.plusWeeks(1);
+            case MONTH -> periodStart.plusMonths(1);
+            case YEAR -> periodStart.plusYears(1);
+            case NONE -> periodStart;
+        };
+    }
+
+    private int calculateCancellationPoints(ChildActivityEntity childActivity) {
+        var activityType = childActivity.getActivityType();
+        var accumulationPeriod = activityType.getAccumulationPeriod();
+        var maxAccumulatedActivities = activityType.getMaxAccumulatedActivities();
+        if (accumulationPeriod == AccumulationPeriod.NONE || maxAccumulatedActivities == null) {
+            return -activityType.getPointsPerCompletion();
+        }
+
+        var periodStart = getPeriodStartDate(accumulationPeriod, childActivity.getCompletedAt());
+        var periodEnd = getPeriodEndDate(accumulationPeriod, periodStart);
+        var activeCountBeforeCancellation = childActivityRepository.countActiveByChildIdAndActivityTypeIdAndCompletedAtBetween(
+                childActivity.getChild().getId(), activityType.getId(), periodStart, periodEnd);
+        var activeCountAfterCancellation = activeCountBeforeCancellation - 1;
+        var pointsBeforeCancellation = Math.min(activeCountBeforeCancellation, maxAccumulatedActivities)
+                * activityType.getPointsPerCompletion();
+        var pointsAfterCancellation = Math.min(activeCountAfterCancellation, maxAccumulatedActivities)
+                * activityType.getPointsPerCompletion();
+        return Math.toIntExact(pointsAfterCancellation - pointsBeforeCancellation);
+    }
+
+    private PointsTransactionEntity createCorrectionTransaction(ChildActivityEntity childActivity, int pointsAwarded) {
+        return PointsTransactionEntity.builder()
+                .childActivity(childActivity)
+                .childId(childActivity.getChild().getId())
+                .volunteerId(childActivity.getVolunteer() != null ? childActivity.getVolunteer().getId() : null)
+                .activityTypeId(childActivity.getActivityType().getId())
+                .pointsAwarded(pointsAwarded)
+                .transactionType(TransactionType.CORRECTION)
+                .effectiveAt(LocalDateTime.now())
+                .build();
+    }
+
     private int calculatePointsAwarded(Long childId, ActivityTypeEntity activityType, LocalDateTime completedAt) {
         if (activityType.getAccumulationPeriod() == AccumulationPeriod.NONE) {
             return activityType.getPointsPerCompletion();
         }
 
         LocalDateTime startDate = getPeriodStartDate(activityType.getAccumulationPeriod(), completedAt);
-        long count = childActivityRepository.countByChildIdAndActivityTypeIdAndCompletedAtAfter(
+        LocalDateTime endDate = getPeriodEndDate(activityType.getAccumulationPeriod(), startDate);
+        long count = childActivityRepository.countActiveByChildIdAndActivityTypeIdAndCompletedAtBetween(
                 childId,
                 activityType.getId(),
-                startDate
+                startDate,
+                endDate
         );
 
         if (activityType.getMaxAccumulatedActivities() != null && count >= activityType.getMaxAccumulatedActivities()) {
@@ -147,7 +220,7 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
         return activityType.getPointsPerCompletion();
     }
 
-    private void updatePointsSummary(Long childId, int pointsDelta) {
+    private PointsSummaryEntity updatePointsSummary(Long childId, int pointsDelta) {
         PointsSummaryEntity summary = pointsSummaryRepository.findByChildId(childId)
                 .orElseGet(() -> {
                     UserEntity child = userRepository.getReferenceById(childId);
@@ -161,5 +234,6 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
 
         summary.setTotalPoints(summary.getTotalPoints() + pointsDelta);
         summary.setLastCalculatedAt(LocalDateTime.now());
+        return summary;
     }
 }

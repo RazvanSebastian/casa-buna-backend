@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 public record CreateChildActivityDto(
         Long childId,
-        Long teamId,
         Long activityTypeId,
         LocalDateTime completedAt,
         String notes

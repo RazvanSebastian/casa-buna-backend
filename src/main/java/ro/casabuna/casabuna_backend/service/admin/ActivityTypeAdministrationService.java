@@ -6,6 +6,8 @@ import ro.casabuna.casabuna_backend.model.dto.activity.CreateActivityTypeDto;
 import ro.casabuna.casabuna_backend.model.dto.activity.UpdateActivityTypeDto;
 import ro.casabuna.casabuna_backend.model.query.PageQuery;
 
+import java.util.List;
+
 public interface ActivityTypeAdministrationService {
 
     ActivityTypeResponseDto create(CreateActivityTypeDto dto);
@@ -13,6 +15,8 @@ public interface ActivityTypeAdministrationService {
     ActivityTypeResponseDto findById(Long id);
 
     PagedModel<ActivityTypeResponseDto> findAll(PageQuery pageQuery, String name);
+
+    List<ActivityTypeResponseDto> findAllAvailable();
 
     ActivityTypeResponseDto update(Long id, UpdateActivityTypeDto dto);
 

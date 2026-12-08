@@ -25,7 +25,7 @@ public class PointsTransactionEntity extends BaseEntity {
     @JoinColumn(name = "child_activity_id")
     private ChildActivityEntity childActivity;
 
-    // INTENTIONAL: immutable ledger snapshots; no entity associations so past IDs survive volunteer, team, or activity-type deletion.
+    // INTENTIONAL: immutable ledger snapshots; no entity associations so past IDs survive volunteer or activity-type deletion.
     @Column(name = "child_id", nullable = false)
     private Long childId;
 
@@ -34,9 +34,6 @@ public class PointsTransactionEntity extends BaseEntity {
 
     @Column(name = "activity_type_id", nullable = false)
     private Long activityTypeId;
-
-    @Column(name = "team_id")
-    private Long teamId;
 
     @Column(name = "points_awarded", nullable = false)
     private Integer pointsAwarded;

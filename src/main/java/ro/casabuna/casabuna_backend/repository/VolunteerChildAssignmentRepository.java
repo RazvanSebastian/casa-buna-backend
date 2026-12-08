@@ -19,7 +19,7 @@ public interface VolunteerChildAssignmentRepository extends JpaRepository<Volunt
 
     Optional<VolunteerChildAssignmentEntity> findByVolunteerAndChildAndTeam(UserEntity volunteer, UserEntity child, TeamEntity team);
 
-    boolean existsByVolunteerIdAndChildIdAndTeamId(Long volunteerId, Long childId, Long teamId);
+    boolean existsByVolunteerIdAndChildId(Long volunteerId, Long childId);
 
     @Modifying
     @Transactional
@@ -36,5 +36,14 @@ public interface VolunteerChildAssignmentRepository extends JpaRepository<Volunt
         where assignment.team.id = :teamId
         """)
     List<VolunteerChildAssignmentEntity> findAllWithChildByTeamId(@Param("teamId") Long teamId);
+
+    @Query("""
+        select distinct child
+        from VolunteerChildAssignmentEntity assignment
+        join assignment.child child
+        where assignment.volunteer.id = :volunteerId
+        order by child.id
+        """)
+    List<UserEntity> findDistinctChildrenByVolunteerId(@Param("volunteerId") Long volunteerId);
 
 }

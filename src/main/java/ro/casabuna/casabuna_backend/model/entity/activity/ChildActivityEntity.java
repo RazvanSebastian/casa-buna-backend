@@ -5,7 +5,6 @@ import lombok.*;
 import ro.casabuna.casabuna_backend.model.dto.activity.ChildActivityStatus;
 import ro.casabuna.casabuna_backend.model.entity.BaseEntity;
 import ro.casabuna.casabuna_backend.model.entity.UserEntity;
-import ro.casabuna.casabuna_backend.model.entity.team.TeamEntity;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -35,10 +34,6 @@ public class ChildActivityEntity extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "activity_type_id", nullable = false)
     private ActivityTypeEntity activityType;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "team_id")
-    private TeamEntity team;
 
     @Column(name = "completed_at", nullable = false)
     private LocalDateTime completedAt;

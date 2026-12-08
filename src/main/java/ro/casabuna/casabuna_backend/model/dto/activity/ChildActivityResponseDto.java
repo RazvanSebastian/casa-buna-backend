@@ -10,7 +10,6 @@ public record ChildActivityResponseDto(
         Long volunteerId,
         Long activityTypeId,
         String activityTypeName,
-        Long teamId,
         LocalDateTime completedAt,
         String notes,
         LocalDateTime createdAt,

@@ -18,4 +18,5 @@ spring:
     enabled: true
   sql:
     init:
-      mode: never
+      mode: always
+#      mode: never

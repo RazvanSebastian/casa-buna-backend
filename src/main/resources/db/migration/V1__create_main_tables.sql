@@ -199,7 +199,6 @@ CREATE TABLE IF NOT EXISTS child_activities
     child_id                 BIGINT NOT NULL,
     volunteer_id             BIGINT,                                 -- nullable: SET NULL on volunteer delete
     activity_type_id         BIGINT NOT NULL,
-    team_id                  BIGINT,                                 -- nullable: SET NULL on team delete
     completed_at             TIMESTAMP NOT NULL,
     notes                    VARCHAR(255),
     status                   VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',  -- ACTIVE / CANCELLED
@@ -211,8 +210,7 @@ CREATE TABLE IF NOT EXISTS child_activities
     last_modified_by_user_id BIGINT,
     CONSTRAINT fk_child_activities_child         FOREIGN KEY (child_id)         REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT fk_child_activities_volunteer     FOREIGN KEY (volunteer_id)     REFERENCES users (id) ON DELETE SET NULL,
-    CONSTRAINT fk_child_activities_activity_type FOREIGN KEY (activity_type_id) REFERENCES activity_types (id) ON DELETE RESTRICT,
-    CONSTRAINT fk_child_activities_team          FOREIGN KEY (team_id)          REFERENCES teams (id) ON DELETE SET NULL
+    CONSTRAINT fk_child_activities_activity_type FOREIGN KEY (activity_type_id) REFERENCES activity_types (id) ON DELETE RESTRICT
 );
 
 -- Create sequence for points_transactions
@@ -226,7 +224,6 @@ CREATE TABLE IF NOT EXISTS points_transactions
     child_id           BIGINT NOT NULL,                       -- denormalized, ledger is self-contained
     volunteer_id       BIGINT,
     activity_type_id   BIGINT NOT NULL,
-    team_id            BIGINT,
     points_awarded     INTEGER NOT NULL,                      -- negative for REVERSAL
     transaction_type   VARCHAR(20) NOT NULL,
     effective_at       TIMESTAMP NOT NULL,
