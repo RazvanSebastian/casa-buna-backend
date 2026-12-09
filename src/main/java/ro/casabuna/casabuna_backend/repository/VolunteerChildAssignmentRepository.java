@@ -27,6 +27,20 @@ public interface VolunteerChildAssignmentRepository extends JpaRepository<Volunt
     @Query("""
             SELECT assignment
             FROM VolunteerChildAssignmentEntity assignment
+            WHERE assignment.volunteer = :volunteer
+              AND assignment.child = :child
+              AND assignment.team = :team
+            """)
+    Optional<VolunteerChildAssignmentEntity> findByVolunteerAndChildAndTeamForUpdate(
+            @Param("volunteer") UserEntity volunteer,
+            @Param("child") UserEntity child,
+            @Param("team") TeamEntity team
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT assignment
+            FROM VolunteerChildAssignmentEntity assignment
             WHERE assignment.volunteer.id = :volunteerId
               AND assignment.child.id = :childId
             ORDER BY assignment.id

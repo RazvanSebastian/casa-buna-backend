@@ -65,9 +65,8 @@ public class ActivityTypeAdministrationServiceImpl implements ActivityTypeAdmini
     @Transactional
     @Override
     public void delete(Long id) {
-        if (!activityTypeRepository.existsById(id)) {
-            throw new ResourceNotFound("ActivityType not found with id: " + id);
-        }
-        activityTypeRepository.deleteById(id);
+        ActivityTypeEntity entity = activityTypeRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFound("ActivityType not found with id: " + id));
+        activityTypeRepository.delete(entity);
     }
 }

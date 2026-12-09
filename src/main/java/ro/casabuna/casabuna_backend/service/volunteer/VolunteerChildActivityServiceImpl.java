@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ro.casabuna.casabuna_backend.exception.ResourceConditionUnsatisfiedException;
 import ro.casabuna.casabuna_backend.exception.ResourceNotFound;
 import ro.casabuna.casabuna_backend.model.dto.activity.AccumulationPeriod;
 import ro.casabuna.casabuna_backend.model.dto.activity.ChildActivityCreateResponseDto;
@@ -231,6 +232,9 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
     private PointsSummaryEntity updatePointsSummary(Long childId, int pointsDelta) {
         PointsSummaryEntity summary = pointsSummaryRepository.findByChildId(childId)
                 .orElseGet(() -> {
+                    if (pointsDelta < 0) {
+                        throw new ResourceConditionUnsatisfiedException("Points summary not found for child");
+                    }
                     UserEntity child = userRepository.getReferenceById(childId);
                     PointsSummaryEntity newSummary = PointsSummaryEntity.builder()
                             .child(child)
@@ -240,7 +244,12 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
                     return pointsSummaryRepository.save(newSummary);
                 });
 
-        summary.setTotalPoints(summary.getTotalPoints() + pointsDelta);
+        int updatedTotalPoints = summary.getTotalPoints() + pointsDelta;
+        if (updatedTotalPoints < 0) {
+            throw new ResourceConditionUnsatisfiedException("Points summary would become negative");
+        }
+
+        summary.setTotalPoints(updatedTotalPoints);
         summary.setLastCalculatedAt(LocalDateTime.now());
         return summary;
     }

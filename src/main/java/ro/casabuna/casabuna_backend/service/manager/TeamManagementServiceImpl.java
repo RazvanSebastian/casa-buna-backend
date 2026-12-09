@@ -177,7 +177,7 @@ public class TeamManagementServiceImpl implements TeamManagementService {
         var childEntity = userRepository.findById(childId).orElseThrow(() -> new ResourceNotFound("Child not found"));
         var teamEntity = teamRepository.findById(teamId).orElseThrow(() -> new ResourceNotFound("Team not found"));
 
-        VolunteerChildAssignmentEntity assignmentEntity = volunteerChildAssignmentRepository.findByVolunteerAndChildAndTeam(
+        VolunteerChildAssignmentEntity assignmentEntity = volunteerChildAssignmentRepository.findByVolunteerAndChildAndTeamForUpdate(
                 volunteerEntity,
                 childEntity,
                 teamEntity
