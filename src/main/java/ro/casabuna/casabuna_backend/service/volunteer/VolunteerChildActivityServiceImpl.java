@@ -46,15 +46,17 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
     @Override
     @Transactional
     public ChildActivityCreateResponseDto create(CreateChildActivityDto dto, Long volunteerId) {
-        var isChildAssignedToVolunteer = volunteerChildAssignmentRepository.existsByVolunteerIdAndChildId(volunteerId, dto.childId());
-        if (!isChildAssignedToVolunteer) {
+        var assignments = volunteerChildAssignmentRepository.findAllByVolunteerIdAndChildIdForUpdate(volunteerId, dto.childId());
+        if (assignments.isEmpty()) {
             throw new AccessDeniedException("You do not have rights to add activity to unassigned child");
         }
 
         // Load entities
-        var child = userRepository.getReferenceById(dto.childId());
+        var child = userRepository.findByIdForUpdates(dto.childId())
+                .orElseThrow(() -> new ResourceNotFound("Child not found"));
         var volunteer = userRepository.getReferenceById(volunteerId);
-        var activityType = activityTypeRepository.findById(dto.activityTypeId())
+        var activityType = activityTypeRepository.findByIdForUpdate(dto.activityTypeId())
+                .filter(ActivityTypeEntity::getIsActive)
                 .orElseThrow(() -> new ResourceNotFound("Activity type with id " + dto.activityTypeId() + " not found"));
 
         // Check accumulation rules
@@ -129,6 +131,12 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
     @Transactional
     public ChildActivityCancelResponseDto cancel(Long id, Long volunteerId) {
         var childActivity = childActivityRepository.findActiveByIdAndVolunteerId(id, volunteerId)
+                .orElseThrow(() -> new ResourceNotFound("Child activity not found"));
+
+        userRepository.findByIdForUpdates(childActivity.getChild().getId())
+                .orElseThrow(() -> new ResourceNotFound("Child not found"));
+
+        childActivity = childActivityRepository.findActiveByIdAndVolunteerId(id, volunteerId)
                 .orElseThrow(() -> new ResourceNotFound("Child activity not found"));
 
         var reducedPoints = calculateCancellationPoints(childActivity);

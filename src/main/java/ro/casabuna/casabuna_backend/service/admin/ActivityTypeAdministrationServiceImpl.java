@@ -56,7 +56,7 @@ public class ActivityTypeAdministrationServiceImpl implements ActivityTypeAdmini
     @Transactional
     @Override
     public ActivityTypeResponseDto update(Long id, UpdateActivityTypeDto dto) {
-        ActivityTypeEntity entity = activityTypeRepository.findById(id)
+        ActivityTypeEntity entity = activityTypeRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFound("ActivityType not found with id: " + id));
         activityTypeMapper.updateEntityFromDto(dto, entity);
         return activityTypeMapper.toDto(activityTypeRepository.save(entity));

@@ -1,6 +1,6 @@
 ---
 name: jpa-repository-and-associations
-description: Implement Spring Data JPA queries, Specifications, and entity associations in Casa Buna Backend. Use for fetch plans, paginated queries, bulk DML, join entities, cascades, entity equality, and their database constraints.
+description: Implement Spring Data JPA queries, Specifications, entity associations, and locking in Casa Buna Backend. Use for fetch plans, paginated queries, bulk DML, join entities, cascades, entity equality, locking strategies, and database constraints.
 ---
 
 # JPA repositories and associations
@@ -102,6 +102,27 @@ public int hashCode() {
 
 - Treat comments beginning with `BUSINESS RULE:`, `INTENTIONAL:`, and `PERF:` as binding. Ask before changing the behavior they describe.
 - For non-obvious choices, add a short comment explaining the reason and when it should change. Keep existing comments accurate when editing adjacent code.
+
+## 9. Locking
+
+- Add a lock only to protect a concurrent invariant you can state in one sentence, such as "a volunteer is assigned to a child at most once per team". Plain reads need no lock (MVCC).
+- Choose the first mechanism that fits:
+  1. **Single atomic statement**, such as `UPDATE ... SET x = x - :n WHERE id = :id AND x >= :n`. Check the affected-row count.
+  2. **Unique or exclusion constraint.** For duplicate prevention, use the constraint with `ON CONFLICT DO NOTHING` (§5) and the error handling from service-implementation. Do not add a lock for this case.
+  3. **Optimistic `@Version`** when conflicts are rare and the whole transaction can be retried. Check `BaseEntity` first, and add the column through a migration.
+  4. **`PESSIMISTIC_WRITE`** (`FOR UPDATE`) for short read-modify-write sequences that must serialize or have frequent conflicts.
+  5. **`pg_advisory_xact_lock`** when no natural row exists, or **`SERIALIZABLE` + retry** when the invariant spans many rows.
+- `PESSIMISTIC_READ` (`FOR SHARE`) is rarely right. Two holders that both upgrade to write can deadlock.
+- **Optimistic retry:** retry the whole transaction (re-read, recompute, write) on `OptimisticLockingFailureException`, with a bounded count. Put the retry outside the `@Transactional` bean, because self-invocation bypasses the proxy and the conflict may only surface at commit.
+- **`@Version` blind spots:** bulk JPQL/native updates (§6) bypass it, so bump the version manually. It only detects conflicts on rows you modify. If a decision depended on a row you only read, use `OPTIMISTIC_FORCE_INCREMENT` or a pessimistic lock.
+- **Pessimistic locks:** put `@Lock` on the repository method and call it inside an active transaction. The lock lasts until commit/rollback. Plain SELECTs are not blocked.
+- **Timeouts:** `jakarta.persistence.lock.timeout` of `0` is `NOWAIT` and `-2` is `SKIP LOCKED` (job claiming). Positive values are typically not enforced on PostgreSQL, so use `SET LOCAL lock_timeout` for a bounded wait. The default waits indefinitely.
+- **Count-then-insert:** locking a parent row works only if every code path that changes the invariant locks the same row. Otherwise use a constraint, an advisory lock, or `SERIALIZABLE`.
+- When locking several rows, acquire them in a consistent order (e.g. ascending id).
+- Keep lock-holding transactions short, with no HTTP calls or message publishing.
+- Retry or surface `PessimisticLockingFailureException`, the parent of `CannotSerializeTransactionException` (`40001`), `DeadlockLoserDataAccessException` (`40P01`), and `CannotAcquireLockException` (`55P03`).
+- Do not use `@Transactional` alone, `synchronized`, or check-then-act (`if (!exists) save(...)`) as a fix for a race. Do not catch the optimistic-lock exception inside the same transaction and continue.
+- Add a concurrency test (N threads against the project's PostgreSQL integration setup) that fails without the protection.
 
 ## Before finishing
 

@@ -1,7 +1,9 @@
 package ro.casabuna.casabuna_backend.repository;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,6 +26,10 @@ public interface UserRepository extends JpaRepository<UserEntity, Long>, JpaSpec
 
     @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.teams WHERE u.id = :id AND EXISTS (SELECT 1 FROM u.roles r WHERE r.name IN :roleNames)")
     Optional<UserEntity> findWithTeamsByIdAndRoles(@Param("id") Long id, @Param("roleNames") Set<RoleName> roleNames);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM UserEntity u WHERE u.id = :id")
+    Optional<UserEntity> findByIdForUpdates(@Param("id") Long id);
 
     @Query("SELECT u.id FROM UserEntity u")
     Set<Long> findAllIds();

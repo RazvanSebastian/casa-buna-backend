@@ -194,7 +194,7 @@ public class TeamManagementServiceImpl implements TeamManagementService {
 
         eventPublisher.publishEvent(
                 new UserEvent(
-                        volunteerId,
+                        childId,
                         "Revocare asignare voluntar",
                         volunteerEntity.getFirstName() + " " + volunteerEntity.getLastName() + " nu iti mai este asignat in echipa " + teamEntity.getName() + " pentru voluntariat!"
                 )

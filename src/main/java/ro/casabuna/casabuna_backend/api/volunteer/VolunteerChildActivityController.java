@@ -1,5 +1,6 @@
 package ro.casabuna.casabuna_backend.api.volunteer;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +24,7 @@ public class VolunteerChildActivityController {
     private final CurrentUser currentUser;
 
     @PostMapping
-    public ChildActivityCreateResponseDto create(@RequestBody CreateChildActivityDto dto) {
+    public ChildActivityCreateResponseDto create(@Valid @RequestBody CreateChildActivityDto dto) {
         return volunteerChildActivityService.create(dto, currentUser.get().id());
     }
 
