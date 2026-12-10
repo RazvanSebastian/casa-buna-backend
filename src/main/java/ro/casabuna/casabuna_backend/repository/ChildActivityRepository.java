@@ -33,10 +33,15 @@ public interface ChildActivityRepository extends JpaRepository<ChildActivityEnti
             SELECT ca FROM ChildActivityEntity ca
             JOIN FETCH ca.activityType
             WHERE ca.id = :id
+              AND ca.child.id = :childId
               AND ca.volunteer.id = :volunteerId
               AND ca.status = ro.casabuna.casabuna_backend.model.dto.activity.ChildActivityStatus.ACTIVE
             """)
-    Optional<ChildActivityEntity> findActiveByIdAndVolunteerId(@Param("id") Long id, @Param("volunteerId") Long volunteerId);
+    Optional<ChildActivityEntity> findActiveByIdAndVolunteerIdAndChildId(
+            @Param("id") Long id,
+            @Param("volunteerId") Long volunteerId,
+            @Param("childId") Long childId
+    );
 
     @Query("""
             SELECT ca FROM ChildActivityEntity ca

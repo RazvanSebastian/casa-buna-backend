@@ -16,7 +16,7 @@ import java.time.YearMonth;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/volunteer/child-activities")
+@RequestMapping("/api/volunteer/child-activity")
 @AllArgsConstructor
 public class VolunteerChildActivityController {
 
@@ -41,8 +41,8 @@ public class VolunteerChildActivityController {
         return volunteerChildActivityService.findAssignedChildren(currentUser.get().id());
     }
 
-    @DeleteMapping("/{id}")
-    public ChildActivityCancelResponseDto cancel(@PathVariable Long id) {
-        return volunteerChildActivityService.cancel(id, currentUser.get().id());
+    @DeleteMapping("/{id}/child/{childId}")
+    public ChildActivityCancelResponseDto cancel(@PathVariable Long id, @PathVariable Long childId) {
+        return volunteerChildActivityService.cancel(id, currentUser.get().id(), childId);
     }
 }

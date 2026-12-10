@@ -5,21 +5,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.transaction.TestTransaction;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import ro.casabuna.casabuna_backend.configuration.security.jwt.UserPrincipal;
-import ro.casabuna.casabuna_backend.exception.ResourceNotFound;
 import ro.casabuna.casabuna_backend.model.dto.activity.AccumulationPeriod;
 import ro.casabuna.casabuna_backend.model.dto.activity.ChildActivityStatus;
 import ro.casabuna.casabuna_backend.model.dto.activity.CreateChildActivityDto;
@@ -33,11 +27,6 @@ import ro.casabuna.casabuna_backend.repository.*;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -150,7 +139,7 @@ public class VolunteerChildActivityServiceIntegrationTest {
         var createdActivity = volunteerChildActivityService.create(dto, volunteer.getId());
 
         // when
-        volunteerChildActivityService.cancel(createdActivity.activity().id(), volunteer.getId());
+        volunteerChildActivityService.cancel(createdActivity.activity().id(), volunteer.getId(), child.getId());
 
         // then
         var cancelledActivity = childActivityRepository.findById(createdActivity.activity().id()).orElseThrow();
@@ -191,13 +180,13 @@ public class VolunteerChildActivityServiceIntegrationTest {
         assertEquals(2, third.totalAccumulatedPoints());
 
         // when the active count remains at the weekly maximum
-        var firstCancellation = volunteerChildActivityService.cancel(first.activity().id(), volunteer.getId());
+        var firstCancellation = volunteerChildActivityService.cancel(first.activity().id(), volunteer.getId(), child.getId());
 
         // then the cancellation records no point deduction
         assertEquals(2, firstCancellation.totalAccumulatedPoints());
 
         // when the active count drops below the weekly maximum
-        var secondCancellation = volunteerChildActivityService.cancel(second.activity().id(), volunteer.getId());
+        var secondCancellation = volunteerChildActivityService.cancel(second.activity().id(), volunteer.getId(), child.getId());
 
         // then one point is deducted without changing prior transactions
         assertEquals(1, secondCancellation.totalAccumulatedPoints());

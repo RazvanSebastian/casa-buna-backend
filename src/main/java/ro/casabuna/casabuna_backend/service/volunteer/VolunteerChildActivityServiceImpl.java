@@ -130,14 +130,11 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
 
     @Override
     @Transactional
-    public ChildActivityCancelResponseDto cancel(Long id, Long volunteerId) {
-        var childActivity = childActivityRepository.findActiveByIdAndVolunteerId(id, volunteerId)
-                .orElseThrow(() -> new ResourceNotFound("Child activity not found"));
-
-        userRepository.findByIdForUpdates(childActivity.getChild().getId())
+    public ChildActivityCancelResponseDto cancel(Long id, Long volunteerId, Long childId) {
+        userRepository.findByIdForUpdates(childId)
                 .orElseThrow(() -> new ResourceNotFound("Child not found"));
 
-        childActivity = childActivityRepository.findActiveByIdAndVolunteerId(id, volunteerId)
+        var childActivity = childActivityRepository.findActiveByIdAndVolunteerIdAndChildId(id, volunteerId, childId)
                 .orElseThrow(() -> new ResourceNotFound("Child activity not found"));
 
         var reducedPoints = calculateCancellationPoints(childActivity);
@@ -230,7 +227,7 @@ public class VolunteerChildActivityServiceImpl implements VolunteerChildActivity
     }
 
     private PointsSummaryEntity updatePointsSummary(Long childId, int pointsDelta) {
-        PointsSummaryEntity summary = pointsSummaryRepository.findByChildId(childId)
+        PointsSummaryEntity summary = pointsSummaryRepository.findByChildIdForUpdate(childId)
                 .orElseGet(() -> {
                     if (pointsDelta < 0) {
                         throw new ResourceConditionUnsatisfiedException("Points summary not found for child");

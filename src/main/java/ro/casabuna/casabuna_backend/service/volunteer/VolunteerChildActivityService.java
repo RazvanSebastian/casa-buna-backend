@@ -17,5 +17,5 @@ public interface VolunteerChildActivityService {
 
     List<TeamChildDto> findAssignedChildren(Long volunteerId);
 
-    ChildActivityCancelResponseDto cancel(Long id, Long volunteerId);
+    ChildActivityCancelResponseDto cancel(Long id, Long volunteerId, Long childId);
 }
